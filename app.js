@@ -91,7 +91,7 @@ api.post(
         "Логин 3–24 символа, пароль от 8 символов до 72 байт",
       );
     const name = login.toLowerCase();
-    if (req.path.endsWith("register")) {
+    if (/register\/?$/i.test(req.path)) {
       if (name === "admin") return fail(res, 409, "Логин зарезервирован");
       if (password.length < 8) return fail(res, 422, "Пароль от 8 символов");
       const r = await db.query(
@@ -122,7 +122,7 @@ async function session(p) {
 }
 api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
   const p = decode(req.cookies.refresh, "refresh");
-  if (req.path.endsWith("logout")) {
+  if (/logout\/?$/i.test(req.path)) {
     if (p)
       await db.query("UPDATE sessions SET active=false WHERE id=$1", [p.jti]);
     res.clearCookie("refresh", cookie);
