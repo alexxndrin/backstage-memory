@@ -60,6 +60,7 @@ audio.addEventListener("play",()=>{cancelAnimationFrame(raf);render();});
 audio.addEventListener("pause",()=>{cancelAnimationFrame(raf);render();});
 audio.addEventListener("ended",()=>loadTrack(current+1,true));
 audio.addEventListener("loadedmetadata",render);
+audio.addEventListener("seeked",render);
 export function initPlayer(){
   label();
   $("#equalizer").innerHTML=Array.from({length:15},()=>"<i></i>").join("");
