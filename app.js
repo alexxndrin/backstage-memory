@@ -14,10 +14,17 @@ if (!process.env.DATABASE_URL || !secret || secret.length < 32)
   throw Error("Заполните DATABASE_URL и JWT_SECRET (от 32 символов) в .env");
 export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 await db.query(readFileSync("schema.sql", "utf8"));
+const demoEnabled = process.env.DEMO_ADMIN === "true" && process.env.NODE_ENV !== "production";
+if (demoEnabled) {
+  await db.query(
+    "INSERT INTO users(login,password_hash,role,demo_admin) VALUES('admin',$1,'admin',true) ON CONFLICT(login) DO NOTHING",
+    [await bcrypt.hash("123", 12)],
+  );
+}
 export const app = express();
 app.use(
   helmet({
-    strictTransportSecurity: false,
+    strictTransportSecurity: process.env.HTTPS === "true" ? undefined : false,
     contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
   }),
   express.json({ limit: "8kb" }),
@@ -75,7 +82,7 @@ api.post(
       typeof login !== "string" ||
       !/^[a-zа-яё0-9_-]{3,24}$/i.test(login) ||
       typeof password !== "string" ||
-      password.length < 8 ||
+      password.length < 1 ||
       Buffer.byteLength(password) > 72
     )
       return fail(
@@ -85,6 +92,8 @@ api.post(
       );
     const name = login.toLowerCase();
     if (req.path.endsWith("register")) {
+      if (name === "admin") return fail(res, 409, "Логин зарезервирован");
+      if (password.length < 8) return fail(res, 422, "Пароль от 8 символов");
       const r = await db.query(
         "INSERT INTO users(login,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id",
         [name, await bcrypt.hash(password, 10)],
@@ -95,7 +104,7 @@ api.post(
     }
     const u = (await db.query("SELECT * FROM users WHERE login=$1", [name]))
       .rows[0];
-    if (!u || !(await bcrypt.compare(password, u.password_hash)))
+    if (!u || (u.demo_admin && !demoEnabled) || !(await bcrypt.compare(password, u.password_hash)))
       return fail(res, 401, "Неверный логин или пароль");
     const id = randomUUID();
     await db.query(
@@ -105,7 +114,12 @@ api.post(
     issue(res, id, u.id);
   },
 );
-const valid = "id=$1 AND user_id=$2 AND active AND expires>now()";
+const valid = "s.id=$1 AND s.user_id=$2 AND s.active AND s.expires>now() AND (NOT u.demo_admin OR $3)";
+async function session(p) {
+  if (!p) return null;
+  return (await db.query("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE " + valid,
+    [p.jti, p.sub, demoEnabled])).rows[0];
+}
 api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
   const p = decode(req.cookies.refresh, "refresh");
   if (req.path.endsWith("logout")) {
@@ -116,25 +130,22 @@ api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
   }
   if (
     !p ||
-    !(await db.query("SELECT 1 FROM sessions WHERE " + valid, [p.jti, p.sub]))
-      .rowCount
+    !(await session(p))
   )
     return fail(res, 401, "Войдите в аккаунт");
   issue(res, p.jti, p.sub);
 });
 api.use(async (req, res, next) => {
   const p = decode(req.get("authorization")?.split("Bearer ")[1], "access");
-  if (
-    !p ||
-    !(await db.query("SELECT 1 FROM sessions WHERE " + valid, [p.jti, p.sub]))
-      .rowCount
-  )
+  const active = await session(p);
+  if (!active)
     return fail(res, 401, "Войдите в аккаунт");
   req.uid = p.sub;
+  req.role = active.role;
   next();
 });
-function profile({ login, best, wins, losses, game }) {
-  return { login, best, wins, losses, levels, game: game && view(game) };
+function profile({ login, best, wins, losses, game, role }) {
+  return { login, role, best, wins, losses, levels, game: game && view(game) };
 }
 api.get("/progress", async (req, res) =>
   res.json(
@@ -152,6 +163,23 @@ api.get("/leaderboard", async (req, res) =>
     ).rows,
   ),
 );
+api.get("/admin/users", async (req, res) => {
+  if (req.role !== "admin") return fail(res, 403, "Только для администратора");
+  const rows = (await db.query(
+    "SELECT id,login,role,best,wins,losses,game->>'status' AS status,game->>'level' AS level FROM users ORDER BY id LIMIT 200"
+  )).rows;
+  res.json(rows);
+});
+api.post("/admin/reset", async (req, res) => {
+  if (req.role !== "admin") return fail(res, 403, "Только для администратора");
+  const { id, confirm } = req.body;
+  if (!Number.isSafeInteger(id) || id < 1 || confirm !== true)
+    return fail(res, 422, "Требуется подтверждение сброса");
+  const r = await db.query(
+    "UPDATE users SET game=NULL,best='{0,0,0}',wins=0,losses=0 WHERE id=$1 AND role='player' RETURNING id", [id]);
+  if (!r.rowCount) return fail(res, 404, "Игрок не найден");
+  res.json({ id, reset: true });
+});
 api.post(["/games", "/flips"], async (req, res) => {
   const start = req.path === "/games";
   const { level, index, id, version } = req.body;
@@ -159,6 +187,8 @@ api.post(["/games", "/flips"], async (req, res) => {
   if (
     Object.keys(req.body).some((k) => !keys.includes(k)) ||
     !Number.isInteger(start ? level : index) ||
+    !Number.isInteger(version) || version < 0 ||
+    !(id === null || typeof id === "string") ||
     (start && !levels[level])
   )
     return fail(res, 422, "Некорректные данные хода");

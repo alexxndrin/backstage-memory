@@ -20,6 +20,7 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:testing@localhost:5432/backstage
       JWT_SECRET: temporary-secret-only-for-isolated-ci-tests
+      DEMO_ADMIN: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { app, db } from "../app.js";
 import { randomBytes } from "node:crypto";
+import jwt from "jsonwebtoken";
 const agent = request.agent(app);
 const data = {
   login: "qa_" + randomBytes(8).toString("hex"),
@@ -31,8 +32,8 @@ test("вход, параллельные ходы, прогресс, завер�
       .set("Authorization", auth)
       .send(body);
   const read = () => agent.get("/api/progress").set("Authorization", auth);
-  await post("games", { level: 1 }).expect(403);
-  const { game } = (await post("games", { level: 0 }).expect(201)).body;
+  await post("games", { level: 1, id: null, version: 0 }).expect(403);
+  const { game } = (await post("games", { level: 0, id: null, version: 0 }).expect(201)).body;
   assert.ok(game.cards.every((v) => v === null));
   const input = { id: game.id, index: 0, version: 0 };
   await post("flips", { ...input, score: 999 }).expect(422);
@@ -63,4 +64,38 @@ test("вход, параллельные ходы, прогресс, завер�
   await agent.post("/api/auth/logout").expect(204);
   await read().expect(401);
   await request(app).post("/api/auth/refresh").set("Cookie", old).expect(401);
+});
+
+test("валидация, подмена JWT и права игрока", async () => {
+  await agent.post("/api/auth/register").send({login:"admin", password:"12345678"}).expect(409);
+  await agent.post("/api/auth/register").send({login:"ab", password:"12345678"}).expect(422);
+  await agent.post("/api/auth/login").send({...data,password:"wrongpass"}).expect(401);
+  const a = (await agent.post("/api/auth/login").send(data).expect(200)).body.access;
+  await agent.get("/api/admin/users").set("Authorization","Bearer "+a).expect(403);
+  await agent.post("/api/admin/reset").set("Authorization","Bearer "+a).send({id:1,confirm:true}).expect(403);
+  await agent.get("/api/progress").set("Authorization","Bearer "+a.slice(0,-8)+"invalid!").expect(401);
+  await agent.post("/api/games").set("Authorization","Bearer "+a).send({level:0}).expect(422);
+  const claims=jwt.decode(a);
+  const expired=jwt.sign({kind:"access",sub:claims.sub,jti:claims.jti},process.env.JWT_SECRET,{expiresIn:-1});
+  await agent.get("/api/progress").set("Authorization","Bearer "+expired).expect(401);
+  await agent.post("/api/auth/login").send({login:"x' OR 1=1 --",password:"12345678"}).expect(422);
+  await agent.post("/api/auth/register").send({login:"<script>",password:"12345678"}).expect(422);
+  await agent.post("/api/auth/login").set("Content-Type","application/json").send("{").expect(400);
+  await agent.get("/api/unknown").set("Authorization","Bearer "+a).expect(404);
+  await agent.post("/api/auth/login").set("sec-fetch-site","cross-site").send(data).expect(403);
+});
+test("локальный администратор, подтверждение и атомарный сброс", {skip: process.env.DEMO_ADMIN !== "true"}, async () => {
+  const admin = request.agent(app);
+  const a = (await admin.post("/api/auth/login").send({login:"admin",password:"123"}).expect(200)).body.access;
+  const header = "Bearer "+a;
+  const rows = (await admin.get("/api/admin/users").set("Authorization",header).expect(200)).body;
+  assert.equal(rows.find(r=>r.login==="admin").role,"admin");
+  assert.ok(rows.every(r=>!("password_hash" in r) && !("game" in r)));
+  const target = rows.find(r=>r.login===data.login);
+  assert.ok(target);
+  await admin.post("/api/admin/reset").set("Authorization",header).send({id:target.id,confirm:false}).expect(422);
+  await admin.post("/api/admin/reset").set("Authorization",header).send({id:target.id,confirm:true}).expect(200);
+  const u = (await db.query("SELECT game,best,wins,losses FROM users WHERE id=$1",[target.id])).rows[0];
+  assert.deepEqual(u,{game:null,best:[0,0,0],wins:0,losses:0});
+  await admin.post("/api/admin/reset").set("Authorization",header).send({id:rows.find(r=>r.login==="admin").id,confirm:true}).expect(404);
 });

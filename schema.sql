@@ -7,3 +7,6 @@ CREATE TABLE IF NOT EXISTS sessions (
  expires timestamptz NOT NULL, active boolean NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS session_owner ON sessions(user_id);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'player' CHECK (role IN ('player','admin'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_admin boolean NOT NULL DEFAULT false;

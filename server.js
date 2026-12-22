@@ -1,4 +1,5 @@
 import { app } from "./app.js";
-app.listen(process.env.PORT || 3000, () =>
-  console.log("http://localhost:" + (process.env.PORT || 3000)),
+const host = process.env.HOST || "127.0.0.1";
+app.listen(process.env.PORT || 3000, host, () =>
+  console.log("http://" + host + ":" + (process.env.PORT || 3000)),
 );

@@ -20,6 +20,8 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/backstage
       JWT_SECRET: ${JWT_SECRET:?Run node setup.js first}
+      DEMO_ADMIN: ${DEMO_ADMIN:-false}
+      HOST: 0.0.0.0
     depends_on:
       db:
         condition: service_healthy

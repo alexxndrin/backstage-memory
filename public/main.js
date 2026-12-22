@@ -28,10 +28,10 @@ const names = [
   "Микрофон",
   "Наушники",
   "Диск",
-  "Ноты",
+  "Медиатор",
   "Барабан",
   "Билет",
-  "Сердце",
+  "Кольцо",
   "Молния",
   "Камера",
 ];
@@ -71,34 +71,35 @@ async function api(path, body, retry = true) {
 }
 function popup(content) {
   modal.innerHTML = content;
-  modal.showModal();
+  if (!modal.open) modal.showModal();
 }
 function draw(next = page) {
   page = next;
   clearTimeout(timer);
   note("");
+  $("#admin").hidden = user?.role !== "admin";
   $("#account").textContent = user ? "★ " + user.login : "Войти ↗︎";
   if (page === "home")
-    main.innerHTML = `<section class="hero"><div class="art"></div><div class="intro"><div class="tape">★ &nbsp; TOKYO LIVE HOUSE &nbsp; / &nbsp; № 707</div><h1>BACKSTAGE<br><i>MEMORY</i></h1><p>До выхода на сцену считаные минуты.<br>Находи пары и собери всё для концерта!</p>${btn("levels", user?.game?.status === "playing" ? "Продолжить ↗︎" : "Начать игру ↗︎", "go")}<small>Игра по мотивам «Наны»</small></div></section>`;
+    main.innerHTML = `<section class="hero"><div class="art" role="img" aria-label="Панк-коллаж: музыканты, гитара и концертная сцена"></div><div class="intro"><div class="tape">LIVE HOUSE / 707</div><h1>BACKSTAGE<br><i>MEMORY<span>★</span></i></h1><p>До выхода на сцену — считаные минуты. Найди пары вещей, собери всё для концерта и пройди три уровня.</p><div class="hero-actions">${btn("levels", user?.game?.status === "playing" ? "Продолжить игру ↗" : "Начать игру ↗", "go")}${btn("help", "Как играть", "outline")}</div><div class="hero-bottom"><span>12–20 карточек</span><span>3 этапа концерта</span></div></div><div class="art-label">MEMORY GAME<br>東京 / LIVE 707</div></section>`;
   if (["login", "register"].includes(page)) {
     const reg = page === "register";
-    main.innerHTML = `<section class="pass"><form><label>ALL ACCESS &nbsp; ✦ &nbsp; 707</label><h2>${reg ? "Регистрация" : "Вход"}</h2><label>Логин<input required autocomplete="username" name="login" minlength="3" maxlength="24" placeholder="3–24 буквы, цифры, _ или -"></label><label>Пароль<input required type="password" name="password" minlength="8" autocomplete="${reg ? "new" : "current"}-password" placeholder="Минимум 8 символов"></label><button class="go">${reg ? "Создать аккаунт" : "Войти"} ↗︎</button></form>${btn(reg ? "login" : "register", reg ? "Уже есть аккаунт? Войти" : "Создать аккаунт")}<div class="barcode"></div></section>`;
+    main.innerHTML = `<section class="pass"><div class="pass-hole"></div><form><label class="pass-tag">ALL ACCESS &nbsp; ✦ &nbsp; 707</label><h2>${reg ? "Регистрация" : "Вход"}</h2><label>Логин<input required autocomplete="username" name="login" minlength="3" maxlength="24" placeholder="3–24 буквы, цифры, _ или -"></label><label>Пароль<input required type="password" name="password" minlength="${reg ? 8 : 1}" autocomplete="${reg ? "new" : "current"}-password" placeholder="${reg ? "Минимум 8 символов" : "Ваш пароль"}"></label><button class="go">${reg ? "Создать аккаунт" : "Войти"} ↗︎</button></form>${btn(reg ? "login" : "register", reg ? "Уже есть аккаунт? Войти" : "Создать аккаунт")}<div class="barcode"></div></section>`;
   }
   if (!user) return;
   const g = user.game,
     L = user.levels;
   if (page === "levels")
-    main.innerHTML = `<section><h2>Выбери уровень</h2>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}<div class="tickets">${L.map((l, i) => `<button class="ticket" data-a="start${i}" ${i && !user.best[i - 1] ? "disabled" : ""}><label>№ 0${i + 1} / 707</label><h3>${l.name}</h3>${l.pairs} пар • ${l.limit} ходов<hr>${user.best[i] ? "★ Рекорд " + user.best[i] : i && !user.best[i - 1] ? "Закрыто" : "Играть ↗︎"}<div class="barcode"></div></button>`).join("")}</div></section>`;
+    main.innerHTML = `<section class="level-page"><h2>Выбери уровень</h2><p class="subline">Три этапа одного концертного вечера. Победа открывает следующий.</p>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}<div class="tickets">${L.map((l, i) => `<button class="ticket" data-a="start${i}" ${i && !user.best[i - 1] ? "disabled" : ""}><label>№ 0${i + 1} / 707</label><div class="ticket-art t${i}"></div><h3>${l.name}</h3><span class="ticket-meta">${l.pairs} пар / ${l.limit} ходов</span><hr>${user.best[i] ? "★ Рекорд " + user.best[i] : i && !user.best[i - 1] ? "Закрыто" : "Играть ↗︎"}<div class="barcode"></div></button>`).join("")}</div></section>`;
   if (page === "play") {
     if (!g) return draw("levels");
-    if (g.status !== "playing") return draw("result");
-    main.innerHTML = `<section class="stage"><div class="stats">${btn("pause", "Ⅱ Пауза")}<strong>${L[g.level].name}</strong><span>Ходы ${g.moves}/${g.limit}</span><span>Пары ${g.found.length / 2}/${L[g.level].pairs}</span></div><div class="board n${g.level}"></div><small>✓ Сохранено &nbsp; • &nbsp; ${["Саундчек", "Гримёрка", "Выход на сцену"][g.level]}</small></section>`;
+    if (g.status !== "playing" && !(g.status === "lost" && g.open.length === 2)) return draw("result");
+    main.innerHTML = `<section class="stage"><div class="stats">${btn("pause", "Ⅱ Пауза")}<strong>${L[g.level].name}</strong><span>Ходы <b>${g.moves}/${g.limit}</b></span><span>Пары <b>${g.found.length / 2}/${L[g.level].pairs}</b></span></div><progress aria-label="Найденные пары" value="${g.found.length/2}" max="${L[g.level].pairs}"></progress><div class="board n${g.level}"></div><small>✓ Сохранено &nbsp; • &nbsp; ${["Саундчек", "Гримёрка", "Выход на сцену"][g.level]}</small></section>`;
     grid(g.open.length === 2);
-    if (g.open.length === 2) timer = setTimeout(() => grid(false), 850);
+    if (g.open.length === 2) timer = setTimeout(() => g.status === "lost" ? draw("result") : grid(false), 850);
   }
   if (page === "result") {
     const won = g.status === "won";
-    main.innerHTML = `<section class="pass"><label>${L[g.level].name} / 707</label><h2>${won ? "На сцену!" : "Ходы кончились"}</h2><h3>${g.score} очков</h3>${g.record ? "★ Новый рекорд!" : ""}<p>Ходы ${g.moves} • Пары ${g.found.length / 2}</p>${won && g.level < 2 ? btn("start" + (g.level + 1), "Следующий уровень ↗︎", "go") : ""}${btn("start" + g.level, "Ещё раз", "go")}${back()}<div class="barcode"></div></section>`;
+    main.innerHTML = `<section class="pass result"><label class="pass-tag">${L[g.level].name} / 707</label><h2>${won ? "На сцену!" : "Ходы кончились"}</h2><h3>${g.score} очков</h3>${g.record ? "★ Новый рекорд!" : ""}<p>Ходы ${g.moves} • Пары ${g.found.length / 2}</p>${won && g.level < 2 ? btn("start" + (g.level + 1), "Следующий уровень ↗︎", "go") : ""}${btn("start" + g.level, "Ещё раз", "go")}${back()}<div class="barcode"></div></section>`;
   }
 }
 function grid(show) {
@@ -107,7 +108,7 @@ function grid(show) {
     .map((v, i) => {
       const ok = g.found.includes(i),
         seen = ok || (g.open.includes(i) && (show || g.open.length === 1));
-      return `<button data-a="flip${i}" aria-label="${seen ? names[v] : "Карточка " + (i + 1)}" class="card ${ok ? "ok" : ""} ${seen ? "seen" : ""}" ${seen || show ? "disabled" : ""}>${seen ? '<img alt="" src="media/' + items[v] + '.svg">' : "★<small>BM 707</small>"}</button>`;
+      return `<button data-a="flip${i}" aria-label="${seen ? names[v] : "Карточка " + (i + 1)}" class="card item${seen ? v : ""} ${ok ? "ok" : ""} ${seen ? "seen" : ""}" ${seen || show ? "disabled" : ""}>${seen ? (v === 4 ? '<span aria-hidden="true" class="pick-art">✦</span>' : v === 7 ? '<span aria-hidden="true" class="ring-art"></span>' : '<img alt="" src="media/' + items[v] + '.svg">') + '<span class="item-name">' + names[v] + '</span>' : '<span class="card-star">✦</span><small>BM / 707</small>'}</button>`;
     })
     .join("");
 }
@@ -165,6 +166,18 @@ async function action(a) {
     main.innerHTML = `<section class="pass wide"><h2 class="username">${user.login}</h2>Победы ${user.wins} / Поражения ${user.losses}<p>${user.levels.map((l, i) => l.name + " • " + user.best[i]).join("<br>")}</p><h3>Топ-20</h3>${ranks.map((r, i) => '<div class="row"><b>' + (i + 1) + ". " + r.login + "</b>" + r.score + "</div>").join("") || "Пока нет побед"}<hr>${back()}${btn("logout", "Выйти")}</section>`;
     return;
   }
+  if (a === "admin") {
+    const rows = await api("admin/users");
+    draw("admin");
+    main.innerHTML = `<section class="admin-page"><h2>Управление игроками</h2><p class="subline">Записей в выборке: ${rows.length} (до 200)</p><div class="admin-table"><table><thead><tr><th>Игрок</th><th>Роль</th><th>Победы / поражения</th><th>Рекорды</th><th>Партия</th><th>Действие</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.login}</td><td>${r.role === "admin" ? "Админ" : "Игрок"}</td><td>${r.wins} / ${r.losses}</td><td>${r.best.join(" / ")}</td><td>${r.status ? (["Soundcheck","Backstage","Showtime"][Number(r.level)] || "—") + " / " + ({playing:"В игре",won:"Победа",lost:"Поражение"}[r.status] || "—") : "—"}</td><td>${r.role === "player" ? btn("reset" + r.id,"Сбросить","outline") : "—"}</td></tr>`).join("")}</tbody></table></div>${back()}</section>`;
+    return;
+  }
+  if (/^reset\d+$/.test(a)) return popup("<h2>Сброс прогресса</h2><p>Партия, победы, поражения и рекорды игрока будут удалены. Отменить действие нельзя.</p>" + btn("confirm" + a.slice(5), "Подтвердить", "go") + btn("close", "Отмена"));
+  if (/^confirm\d+$/.test(a)) {
+    await api("admin/reset", { id: Number(a.slice(7)), confirm: true });
+    await action("admin");
+    return note("Прогресс сброшен");
+  }
   if (a === "levels" || a === "play") {
     await sync();
     return draw(
@@ -179,6 +192,7 @@ async function action(a) {
         btn("new" + a.at(-1), "Начать заново", "go") +
         btn("close", "Отмена"),
     );
+  if (!/^(flip\d+|start[0-2]|new[0-2])$/.test(a)) return;
   const flip = a.startsWith("flip");
   await move(!flip, Number(a.slice(flip ? 4 : -1)));
 }
