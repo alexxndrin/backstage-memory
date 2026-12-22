@@ -59,6 +59,12 @@ function decode(token, kind) {
 }
 api.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
+  const path=req.path.toLowerCase().replace(/\/$/,"");
+  const allowed=["/progress","/leaderboard","/admin/users"].includes(path)?["GET","HEAD"]:["/auth/login","/auth/register","/auth/refresh","/auth/logout","/games","/flips","/admin/reset"].includes(path)?["POST"]:null;
+  if(allowed&&!allowed.includes(req.method)){
+    res.set("Allow",allowed.join(", "));
+    return fail(res,405,"Метод не поддерживается");
+  }
   if (req.get("sec-fetch-site") === "cross-site")
     return fail(res, 403, "Чужой источник");
   if (
