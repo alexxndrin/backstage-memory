@@ -205,7 +205,7 @@ api.post("/admin/reset", async (req, res) => {
   res.json({ id, reset: true });
 });
 api.post(["/games", "/flips"], async (req, res) => {
-  const start = req.path === "/games";
+  const start = /^\/games\/?$/i.test(req.path);
   const { level, index, id, version, mode = "classic", advance = false } = req.body;
   const keys = start ? ["level", "id", "version", "mode", "advance"] : ["index", "id", "version"];
   if (
