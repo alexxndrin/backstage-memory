@@ -77,18 +77,18 @@ function draw(next = page) {
   page = next;
   clearTimeout(timer);
   note("");
-  $("#account").textContent = user ? "★ " + user.login : "Войти ↗";
+  $("#account").textContent = user ? "★ " + user.login : "Войти ↗︎";
   if (page === "home")
-    main.innerHTML = `<section class="hero"><div class="art"></div><div class="intro"><div class="tape">★ &nbsp; TOKYO LIVE HOUSE &nbsp; / &nbsp; № 707</div><h1>BACKSTAGE<br><i>MEMORY</i></h1><p>До выхода на сцену считаные минуты.<br>Находи пары и собери всё для концерта!</p>${btn("levels", user?.game?.status === "playing" ? "Продолжить ↗" : "Начать игру ↗", "go")}<small>Игра по мотивам «Наны»</small></div></section>`;
+    main.innerHTML = `<section class="hero"><div class="art"></div><div class="intro"><div class="tape">★ &nbsp; TOKYO LIVE HOUSE &nbsp; / &nbsp; № 707</div><h1>BACKSTAGE<br><i>MEMORY</i></h1><p>До выхода на сцену считаные минуты.<br>Находи пары и собери всё для концерта!</p>${btn("levels", user?.game?.status === "playing" ? "Продолжить ↗︎" : "Начать игру ↗︎", "go")}<small>Игра по мотивам «Наны»</small></div></section>`;
   if (["login", "register"].includes(page)) {
     const reg = page === "register";
-    main.innerHTML = `<section class="pass"><form><label>ALL ACCESS &nbsp; ✦ &nbsp; 707</label><h2>${reg ? "Регистрация" : "Вход"}</h2><label>Логин<input required autocomplete="username" name="login" minlength="3" maxlength="24" placeholder="3–24 буквы, цифры, _ или -"></label><label>Пароль<input required type="password" name="password" minlength="8" autocomplete="${reg ? "new" : "current"}-password" placeholder="Минимум 8 символов"></label><button class="go">${reg ? "Создать аккаунт" : "Войти"} ↗</button></form>${btn(reg ? "login" : "register", reg ? "Уже есть аккаунт? Войти" : "Создать аккаунт")}<div class="barcode"></div></section>`;
+    main.innerHTML = `<section class="pass"><form><label>ALL ACCESS &nbsp; ✦ &nbsp; 707</label><h2>${reg ? "Регистрация" : "Вход"}</h2><label>Логин<input required autocomplete="username" name="login" minlength="3" maxlength="24" placeholder="3–24 буквы, цифры, _ или -"></label><label>Пароль<input required type="password" name="password" minlength="8" autocomplete="${reg ? "new" : "current"}-password" placeholder="Минимум 8 символов"></label><button class="go">${reg ? "Создать аккаунт" : "Войти"} ↗︎</button></form>${btn(reg ? "login" : "register", reg ? "Уже есть аккаунт? Войти" : "Создать аккаунт")}<div class="barcode"></div></section>`;
   }
   if (!user) return;
   const g = user.game,
     L = user.levels;
   if (page === "levels")
-    main.innerHTML = `<section><h2>Выбери уровень</h2>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}<div class="tickets">${L.map((l, i) => `<button class="ticket" data-a="start${i}" ${i && !user.best[i - 1] ? "disabled" : ""}><label>№ 0${i + 1} / 707</label><h3>${l.name}</h3>${l.pairs} пар • ${l.limit} ходов<hr>${user.best[i] ? "★ Рекорд " + user.best[i] : i && !user.best[i - 1] ? "Закрыто" : "Играть ↗"}<div class="barcode"></div></button>`).join("")}</div></section>`;
+    main.innerHTML = `<section><h2>Выбери уровень</h2>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}<div class="tickets">${L.map((l, i) => `<button class="ticket" data-a="start${i}" ${i && !user.best[i - 1] ? "disabled" : ""}><label>№ 0${i + 1} / 707</label><h3>${l.name}</h3>${l.pairs} пар • ${l.limit} ходов<hr>${user.best[i] ? "★ Рекорд " + user.best[i] : i && !user.best[i - 1] ? "Закрыто" : "Играть ↗︎"}<div class="barcode"></div></button>`).join("")}</div></section>`;
   if (page === "play") {
     if (!g) return draw("levels");
     if (g.status !== "playing") return draw("result");
@@ -98,7 +98,7 @@ function draw(next = page) {
   }
   if (page === "result") {
     const won = g.status === "won";
-    main.innerHTML = `<section class="pass"><label>${L[g.level].name} / 707</label><h2>${won ? "На сцену!" : "Ходы кончились"}</h2><h3>${g.score} очков</h3>${g.record ? "★ Новый рекорд!" : ""}<p>Ходы ${g.moves} • Пары ${g.found.length / 2}</p>${won && g.level < 2 ? btn("start" + (g.level + 1), "Следующий уровень ↗", "go") : ""}${btn("start" + g.level, "Ещё раз", "go")}${back()}<div class="barcode"></div></section>`;
+    main.innerHTML = `<section class="pass"><label>${L[g.level].name} / 707</label><h2>${won ? "На сцену!" : "Ходы кончились"}</h2><h3>${g.score} очков</h3>${g.record ? "★ Новый рекорд!" : ""}<p>Ходы ${g.moves} • Пары ${g.found.length / 2}</p>${won && g.level < 2 ? btn("start" + (g.level + 1), "Следующий уровень ↗︎", "go") : ""}${btn("start" + g.level, "Ещё раз", "go")}${back()}<div class="barcode"></div></section>`;
   }
 }
 function grid(show) {
@@ -123,6 +123,12 @@ async function move(start, n) {
   };
   user = await api(start ? "games" : "flips", body);
   draw("play");
+  if (!start && page === "play" && user.game.open.length < 2) {
+    const available = [...document.querySelectorAll(".card:not(:disabled)")];
+    (
+      available.find((b) => Number(b.dataset.a.slice(4)) > n) || available[0]
+    )?.focus({ preventScroll: true });
+  }
 }
 async function action(a) {
   if (a === "music") {
@@ -156,7 +162,7 @@ async function action(a) {
     await sync();
     const ranks = await api("leaderboard");
     draw("profile");
-    main.innerHTML = `<section class="pass wide"><h2>${user.login}</h2>Победы ${user.wins} / Поражения ${user.losses}<p>${user.levels.map((l, i) => l.name + " • " + user.best[i]).join("<br>")}</p><h3>Топ-20</h3>${ranks.map((r, i) => '<div class="row"><b>' + (i + 1) + ". " + r.login + "</b>" + r.score + "</div>").join("") || "Пока нет побед"}<hr>${back()}${btn("logout", "Выйти")}</section>`;
+    main.innerHTML = `<section class="pass wide"><h2 class="username">${user.login}</h2>Победы ${user.wins} / Поражения ${user.losses}<p>${user.levels.map((l, i) => l.name + " • " + user.best[i]).join("<br>")}</p><h3>Топ-20</h3>${ranks.map((r, i) => '<div class="row"><b>' + (i + 1) + ". " + r.login + "</b>" + r.score + "</div>").join("") || "Пока нет побед"}<hr>${back()}${btn("logout", "Выйти")}</section>`;
     return;
   }
   if (a === "levels" || a === "play") {
@@ -186,7 +192,7 @@ async function run(fn) {
     if (e.status === 409 && user) {
       try {
         await sync();
-        draw();
+        draw("play");
       } catch {
         /* manual refresh */
       }

@@ -455,3 +455,36 @@ aside:not(:empty) {
     transition: none !important;
   }
 }
+
+.username {
+  text-transform: none;
+  font-size: clamp(24px, 5vw, 42px);
+}
+.row b {
+  min-width: 0;
+}
+.card:focus-visible {
+  outline: 3px solid white;
+}
+@media (max-width: 420px) {
+  .stats strong {
+    order: -1;
+    width: 100%;
+  }
+  .stats {
+    gap: 4px;
+  }
+  .stats button {
+    padding: 4px;
+  }
+  .go {
+    font-size: 20px;
+    padding: 12px 19px;
+  }
+  .intro p br {
+    display: none;
+  }
+  .intro p {
+    max-width: 88vw;
+  }
+}
