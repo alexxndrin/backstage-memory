@@ -1,5 +1,0 @@
-PASS player playback, non-zero analyser bins, next track, volume controls; single rules button
-PASS two rapid clicks accepted during 350 ms artificial request delay; same DOM button; immediate pending state; {'pending': True, 'queued': True, 'handlerMs': 2.299999999930151}
-PASS single native click and refresh persists opened card
-PASS Speed Run, Endless, collection and no JS exceptions
-PASS 390x844 touch tap first try, no horizontal overflow

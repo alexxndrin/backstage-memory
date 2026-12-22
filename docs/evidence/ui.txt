@@ -1,7 +1,0 @@
-Chromium
-1440x900: home, registration, levels, flip, reload, pause, profile, logout PASS
-1366x768: home, registration, levels, flip, reload, pause, profile, logout PASS
-390x844: home, registration, levels, flip, reload, pause, profile, logout PASS
-Admin login / table / confirm reset PASS
-API timing: 10 GET per endpoint saved
-Firefox not run: BrowserType.launch: Executable doesn't exist at /home/agent/.cache/ms-playwright/firefox-1538/firefox/firefox

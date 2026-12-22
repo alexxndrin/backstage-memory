@@ -1,1 +1,0 @@
-PASS: prior V2 schema and seeded progress retained after startup migration { best: [ 700, 0, 0 ], wins: 1, arcade: {} }
