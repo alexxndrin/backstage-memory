@@ -84,23 +84,25 @@ test("валидация, подмена JWT и права игрока", async 
   await agent.get("/api/unknown").set("Authorization","Bearer "+a).expect(404);
   await agent.post("/api/auth/login").set("sec-fetch-site","cross-site").send(data).expect(403);
 });
-test("локальный администратор, подтверждение и атомарный сброс", {skip: process.env.DEMO_ADMIN !== "true"}, async () => {
-  const admin = request.agent(app);
-  const a = (await admin.post("/api/auth/login").send({login:"admin",password:"123"}).expect(200)).body.access;
-  const header = "Bearer "+a;
-  const rows = (await admin.get("/api/admin/users").set("Authorization",header).expect(200)).body;
-  assert.equal(rows.find(r=>r.login==="admin").role,"admin");
-  assert.ok(rows.every(r=>!("password_hash" in r) && !("game" in r)));
-  const target = rows.find(r=>r.login===data.login);
-  assert.ok(target);
-  await admin.post("/api/admin/reset").set("Authorization",header).send({id:target.id,confirm:false}).expect(422);
-  await admin.post("/api/admin/reset").set("Authorization",header).send({id:target.id,confirm:true}).expect(200);
-  const u = (await db.query("SELECT game,best,wins,losses FROM users WHERE id=$1",[target.id])).rows[0];
-  assert.deepEqual(u,{game:null,best:[0,0,0],wins:0,losses:0});
-  await admin.post("/api/admin/reset").set("Authorization",header).send({id:rows.find(r=>r.login==="admin").id,confirm:true}).expect(404);
-});
+test("роль администратора и сброс только тестового игрока",async()=>{
+ const admin=request.agent(app)
+ const creds={login:"adm"+randomBytes(6).toString("hex"),password:randomBytes(12).toString("hex")}
+ await admin.post("/api/auth/register").send(creds).expect(201)
+ try{
+ const id=(await db.query("UPDATE users SET role='admin' WHERE login=$1 RETURNING id",[creds.login])).rows[0].id
+ const target=(await db.query("SELECT id FROM users WHERE login=$1",[data.login])).rows[0].id
+ const header="Bearer "+(await admin.post("/api/auth/login").send(creds).expect(200)).body.access
+ const rows=(await admin.get("/api/admin/users").set("Authorization",header).expect(200)).body
+ assert.ok(rows.every(r=>!("password_hash" in r)&&!("game" in r)))
+ const reset=(id,confirm)=>admin.post("/api/admin/reset").set("Authorization",header).send({id,confirm})
+ await reset(target,false).expect(422)
+ await reset(id,true).expect(404)
+ await reset(target,true).expect(200)
+ assert.equal((await db.query("SELECT game FROM users WHERE id=$1",[target])).rows[0].game,null)
+ }finally{await db.query("DELETE FROM users WHERE login=$1",[creds.login])}
+})
 test("Speed Run, Endless, коллекция, сохранение и защита волн",async()=>{
-  const a=(await agent.post(" /api/auth/login".trim()).send(data).expect(200)).body.access;
+  const a=(await agent.post("/api/auth/login").send(data).expect(200)).body.access;
   const header="Bearer "+a;
   const post=(path,b)=>agent.post("/api/"+path).set("Authorization",header).send(b);
   const read=()=>agent.get("/api/progress").set("Authorization",header).expect(200);

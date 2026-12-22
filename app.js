@@ -14,13 +14,6 @@ if (!process.env.DATABASE_URL || !secret || secret.length < 32)
   throw Error("Заполните DATABASE_URL и JWT_SECRET (от 32 символов) в .env");
 export const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 await db.query(readFileSync("schema.sql", "utf8"));
-const demoEnabled = process.env.DEMO_ADMIN === "true" && process.env.NODE_ENV !== "production";
-if (demoEnabled) {
-  await db.query(
-    "INSERT INTO users(login,password_hash,role,demo_admin) VALUES('admin',$1,'admin',true) ON CONFLICT(login) DO NOTHING",
-    [await bcrypt.hash("123", 12)],
-  );
-}
 export const app = express();
 app.use(
   helmet({
@@ -88,7 +81,7 @@ api.post(
       typeof login !== "string" ||
       !/^[a-zа-яё0-9_-]{3,24}$/i.test(login) ||
       typeof password !== "string" ||
-      password.length < 1 ||
+      password.length < 8 ||
       Buffer.byteLength(password) > 72
     )
       return fail(
@@ -110,7 +103,7 @@ api.post(
     }
     const u = (await db.query("SELECT * FROM users WHERE login=$1", [name]))
       .rows[0];
-    if (!u || (u.demo_admin && !demoEnabled) || !(await bcrypt.compare(password, u.password_hash)))
+    if (!u || u.demo_admin || !(await bcrypt.compare(password, u.password_hash)))
       return fail(res, 401, "Неверный логин или пароль");
     const id = randomUUID();
     await db.query(
@@ -120,11 +113,11 @@ api.post(
     issue(res, id, u.id);
   },
 );
-const valid = "s.id=$1 AND s.user_id=$2 AND s.active AND s.expires>now() AND (NOT u.demo_admin OR $3)";
+const valid = "s.id=$1 AND s.user_id=$2 AND s.active AND s.expires>now() AND NOT u.demo_admin";
 async function session(p) {
   if (!p) return null;
   return (await db.query("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE " + valid,
-    [p.jti, p.sub, demoEnabled])).rows[0];
+    [p.jti, p.sub])).rows[0];
 }
 api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
   const p = decode(req.cookies.refresh, "refresh");
