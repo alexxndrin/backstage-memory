@@ -10,3 +10,5 @@ CREATE INDEX IF NOT EXISTS session_owner ON sessions(user_id);
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'player' CHECK (role IN ('player','admin'));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_admin boolean NOT NULL DEFAULT false;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS arcade jsonb NOT NULL DEFAULT '{}'::jsonb;

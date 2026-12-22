@@ -99,3 +99,39 @@ test("локальный администратор, подтверждение 
   assert.deepEqual(u,{game:null,best:[0,0,0],wins:0,losses:0});
   await admin.post("/api/admin/reset").set("Authorization",header).send({id:rows.find(r=>r.login==="admin").id,confirm:true}).expect(404);
 });
+test("Speed Run, Endless, коллекция, сохранение и защита волн",async()=>{
+  const a=(await agent.post(" /api/auth/login".trim()).send(data).expect(200)).body.access;
+  const header="Bearer "+a;
+  const post=(path,b)=>agent.post("/api/"+path).set("Authorization",header).send(b);
+  const read=()=>agent.get("/api/progress").set("Authorization",header).expect(200);
+  let u=(await read()).body;
+  const start=(level,mode,advance=false)=>post("games",{level,mode,advance,id:u.game?.id??null,version:u.game?.version??0});
+  await start(0,"unknown").expect(422);
+  await start(1,"endless").expect(422);
+  u=(await start(0,"speed").expect(201)).body;
+  assert.equal(u.game.mode,"speed");
+  assert.ok(u.game.deadline>u.serverNow);
+  await db.query("UPDATE users SET game=jsonb_set(game,'{deadline}',to_jsonb(1)) WHERE login=$1",[data.login]);
+  u=(await read()).body;
+  assert.equal(u.game.status,"lost");
+  assert.equal(u.game.reason,"time");
+  assert.equal(u.arcade.extraLosses,1);
+  assert.equal((await read()).body.arcade.extraLosses,1);
+  u=(await start(0,"endless").expect(201)).body;
+  await start(1,"endless",true).expect(422);
+  const cards=(await db.query("SELECT game FROM users WHERE login=$1",[data.login])).rows[0].game.cards;
+  for(const value of new Set(cards)){
+    for(const index of [cards.indexOf(value),cards.lastIndexOf(value)]){
+      u=(await post("flips",{id:u.game.id,version:u.game.version,index}).expect(200)).body;
+    }
+  }
+  assert.equal(u.game.status,"won");
+  assert.equal(u.arcade.endless,1);
+  assert.equal(u.arcade.collection.length,6);
+  assert.equal(u.arcade.combo,6);
+  assert.deepEqual((await read()).body.arcade,u.arcade);
+  await start(2,"endless",true).expect(422);
+  u=(await start(1,"endless",true).expect(201)).body;
+  assert.equal(u.game.wave,2);
+  assert.equal(u.game.level,1);
+});

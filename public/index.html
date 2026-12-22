@@ -11,16 +11,21 @@
       <button data-a="home" class="brand">★ BM<span>707</span></button>
       <nav aria-label="Навигация">
         <button data-a="levels" class="nav-link">Уровни</button><button data-a="help" class="nav-link">Правила</button><button data-a="admin" id="admin" hidden>Админ</button>
-        <button data-a="music" id="music">♫ Звук выкл.</button
-        ><button data-a="profile" id="account">Войти ></button>
+        <button data-a="collection" id="collection-nav" hidden>Коллекция</button><button data-a="profile" id="account">Войти ></button>
       </nav>
     </header>
+    <section id="player" aria-label="Музыкальный плеер">
+      <div class="vinyl" aria-hidden="true"><div></div></div>
+      <div class="track-info"><span id="track-number"></span><strong id="track-title"></strong><small id="track-genre"></small></div>
+      <div id="equalizer" aria-hidden="true"></div>
+      <div class="transport"><button id="prev-track" aria-label="Предыдущий трек">⏮</button><button id="play-music" aria-label="Включить музыку">▶</button><button id="next-track" aria-label="Следующий трек">⏭</button><button id="shuffle-track" aria-label="Случайный трек">↝</button></div>
+      <div class="seek-wrap"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Позиция трека"><small id="track-time">0:00 / 0:00</small></div>
+      <button id="sound-settings" aria-label="Настройки звука">♫ VOL</button>
+      <div id="audio-settings" hidden><label>Музыка<input id="music-volume" type="range" min="0" max="100" aria-label="Громкость музыки"></label><label>Эффекты<input id="fx-volume" type="range" min="0" max="100" aria-label="Громкость эффектов"></label></div>
+    </section>
+    <div id="splash" aria-hidden="true"><span>BACKSTAGE<br><i>MEMORY</i></span></div>
     <main></main>
     <aside role="status"></aside>
-    <footer>
-      BACKSTAGE MEMORY <b>★</b>
-      <button data-a="help">Правила игры ></button>
-    </footer>
     <dialog></dialog>
     <script type="module" src="main.js"></script>
   </body>
