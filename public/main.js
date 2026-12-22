@@ -146,7 +146,7 @@ function tick(){
   const seconds=Math.max(0,Math.ceil((g.deadline-Date.now()-clockOffset)/1000));
   $("#clock").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
   if(seconds<=10)$("#clock").classList.add("warning");
-  if(!seconds&&!sending&&!timedOut){timedOut=true;run(async()=>{await sync();if(user.game.status!=="playing")finish();else timedOut=false;});}
+  if(!seconds&&!sending&&!busy&&!timedOut){timedOut=true;run(async()=>{await sync();if(user.game.status!=="playing")finish();else timedOut=false;});}
 }
 function acceptFlip(i){
   const g=user?.game;
@@ -162,7 +162,7 @@ async function drain(){
     while(queue.length&&page==="play"){
       const i=queue[0],old=user.game;
       const next=await api("flips",{id:old.id,version:old.version,index:i});
-      uncertain=false;user=next;clockOffset=next.serverNow-Date.now();queue.shift();
+      note("");uncertain=false;user=next;clockOffset=next.serverNow-Date.now();queue.shift();
       const g=user.game, matched=g.found.length>old.found.length;
       if(matched){sound(g.combo>=2?"combo":"match");feedback(g.combo>=2?"COMBO ×"+g.combo:"MATCH!","match");}
       else if(g.open.length===2){sound("miss");queue=[];holdMismatch();break;}
@@ -279,6 +279,7 @@ document.onsubmit = (e) => {
     draw("levels");
   });
 };
+window.addEventListener("online",()=>{if(page==="play"&&!sending&&!busy)run(async()=>{await sync();draw("play")})});
 initPlayer();
 setTimeout(()=>$("#splash").remove(),650);
 draw();
