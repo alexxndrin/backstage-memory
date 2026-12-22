@@ -2,6 +2,7 @@ import {initPlayer,sound} from "./player.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog");
+let uncertain=false;
 let token = "",
   user = null,
   page = "home",
@@ -132,7 +133,7 @@ function grid(show=false){
     b.disabled=seen||mismatch||g.status!=="playing";
     b.setAttribute("aria-label",seen?names[v]:"Карточка "+(i+1));
   });
-  $("#save-status").textContent=sending?"Сохранение…":"✓ Сохранено";
+  $("#save-status").textContent=sending?"Сохранение…":uncertain?"Нет подтверждения":"✓ Сохранено";
 }
 function feedback(t,kind){const f=$("#feedback");if(f){f.textContent=t;f.className=kind;}}
 function finish(){if(modal.open)modal.close();const g=user.game;sound(g.status==="won"?(g.record?"record":"win"):"lose");draw("result");}
@@ -161,7 +162,7 @@ async function drain(){
     while(queue.length&&page==="play"){
       const i=queue[0],old=user.game;
       const next=await api("flips",{id:old.id,version:old.version,index:i});
-      user=next;clockOffset=next.serverNow-Date.now();queue.shift();
+      uncertain=false;user=next;clockOffset=next.serverNow-Date.now();queue.shift();
       const g=user.game, matched=g.found.length>old.found.length;
       if(matched){sound(g.combo>=2?"combo":"match");feedback(g.combo>=2?"COMBO ×"+g.combo:"MATCH!","match");}
       else if(g.open.length===2){sound("miss");queue=[];holdMismatch();break;}
@@ -170,20 +171,20 @@ async function drain(){
       grid();
     }
   }catch(e){
-    queue=[];
+    queue=[];uncertain=true;
     if(user)try{await sync();draw("play");}catch{/* retry on next input */}
     note(e.status?e.message:"Связь потеряна. Повтори ход или обнови страницу.");
   }finally{sending=false;if(page==="play")grid(mismatch);}
 }
 
 async function sync() {
-  user = await api("progress");
+  user = await api("progress");uncertain=false;
   clockOffset=user.serverNow-Date.now();
 }
 async function startGame(n,advance=false){
   const g=user.game;
   user=await api("games",{id:g?.id??null,version:g?.version??0,level:n,mode,advance});
-  clockOffset=user.serverNow-Date.now();draw("play");
+  uncertain=false;clockOffset=user.serverNow-Date.now();draw("play");
 }
 async function action(a) {
   if (a === "help")
