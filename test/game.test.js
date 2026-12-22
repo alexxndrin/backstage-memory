@@ -48,21 +48,25 @@ test("последний ход может принести победу", () =>
   pick(g, 1);
   assert.equal(g.status, "won");
 });
-test("Speed Run: серверный дедлайн и защита от позднего хода",()=>{
-  const g=create(0,"speed",1,1000);
-  assert.equal(g.deadline,66000);
-  assert.equal(pick(g,0,66000),true);
-  assert.equal(g.status,"lost");
-  assert.equal(g.open.length,0);
-  assert.equal(pick(g,1,66001),false);
+test("Speed Run: серверный дедлайн и защита от позднего хода", () => {
+  const g = create(0, "speed", 1, 1000);
+  assert.equal(g.deadline, 66000);
+  assert.equal(pick(g, 0, 66000), true);
+  assert.equal(g.status, "lost");
+  assert.equal(g.open.length, 0);
+  assert.equal(pick(g, 1, 66001), false);
 });
-test("Endless: сложность и комбо",()=>{
-  const g=create(0,"endless",7);
-  assert.equal(g.limit,12);
-  g.cards=[0,0,1,1,2,2];
-  pick(g,0);pick(g,1);pick(g,2);pick(g,3);
-  assert.equal(g.combo,2);
-  pick(g,4);pick(g,5);
-  assert.equal(g.status,"won");
-  assert.equal(g.maxCombo,3);
+test("Endless: сложность и комбо", () => {
+  const g = create(0, "endless", 7);
+  assert.equal(g.limit, 12);
+  g.cards = [0, 0, 1, 1, 2, 2];
+  pick(g, 0);
+  pick(g, 1);
+  pick(g, 2);
+  pick(g, 3);
+  assert.equal(g.combo, 2);
+  pick(g, 4);
+  pick(g, 5);
+  assert.equal(g.status, "won");
+  assert.equal(g.maxCombo, 3);
 });

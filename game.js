@@ -4,11 +4,14 @@ export const levels = [
   { name: "Backstage", pairs: 8, limit: 21 },
   { name: "Showtime", pairs: 10, limit: 26 },
 ];
-export const modes = ["classic","speed","endless"];
-export const speedSeconds = [65,90,120];
+export const modes = ["classic", "speed", "endless"];
+export const speedSeconds = [65, 90, 120];
 export function create(level, mode = "classic", wave = 1, now = Date.now()) {
   const { pairs, limit: standard } = levels[level];
-  const limit = mode === "endless" ? Math.max(pairs+5, standard-Math.floor((wave-1)/3)*2) : standard;
+  const limit =
+    mode === "endless"
+      ? Math.max(pairs + 5, standard - Math.floor((wave - 1) / 3) * 2)
+      : standard;
   const cards = Array.from({ length: pairs * 2 }, (_, i) => i % pairs);
   for (let i = cards.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -16,9 +19,12 @@ export function create(level, mode = "classic", wave = 1, now = Date.now()) {
   }
   return {
     id: randomUUID(),
-    level, mode, wave,
-    deadline: mode === "speed" ? now + speedSeconds[level]*1000 : null,
-    combo: 0, maxCombo: 0,
+    level,
+    mode,
+    wave,
+    deadline: mode === "speed" ? now + speedSeconds[level] * 1000 : null,
+    combo: 0,
+    maxCombo: 0,
     cards,
     limit,
     moves: 0,
@@ -39,12 +45,16 @@ export function view(g) {
 }
 export function expire(g, now = Date.now()) {
   if (g?.status === "playing" && g.mode === "speed" && now >= g.deadline) {
-    g.status = "lost"; g.open = []; g.version++; g.reason = "time"; return true;
+    g.status = "lost";
+    g.open = [];
+    g.version++;
+    g.reason = "time";
+    return true;
   }
   return false;
 }
 export function pick(g, i, now = Date.now()) {
-  if (expire(g,now)) return true;
+  if (expire(g, now)) return true;
   if (
     g.status !== "playing" ||
     !Number.isInteger(i) ||
@@ -67,7 +77,12 @@ export function pick(g, i, now = Date.now()) {
     } else g.combo = 0;
     if (g.found.length === g.cards.length) {
       g.status = "won";
-      g.score = g.found.length * 50 + 10 * (g.limit - g.moves) + (g.mode === "speed" ? Math.max(0, Math.ceil((g.deadline-now)/1000))*5 : 0);
+      g.score =
+        g.found.length * 50 +
+        10 * (g.limit - g.moves) +
+        (g.mode === "speed"
+          ? Math.max(0, Math.ceil((g.deadline - now) / 1000)) * 5
+          : 0);
     } else if (g.moves >= g.limit) g.status = "lost";
   }
   return true;

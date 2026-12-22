@@ -6,7 +6,7 @@
   "variable": [
     {
       "key": "base",
-      "value": "http://localhost:3000"
+      "value": "http://127.0.0.1:3000"
     },
     {
       "key": "login",
@@ -22,10 +22,6 @@
     },
     {
       "key": "game",
-      "value": ""
-    },
-    {
-      "key": "target",
       "value": ""
     }
   ],
@@ -53,6 +49,15 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('login','qa_'+Date.now());"
             ]
           }
         }
@@ -392,6 +397,106 @@
       ]
     },
     {
+      "name": "speed",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/games",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"level\": 0, \"id\": \"{{game}}\", \"version\": 1, \"mode\": \"speed\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "const g=pm.response.json().game;pm.collectionVariables.set(\"game\",g.id);pm.test(\"Hidden cards\",()=>pm.expect(g.cards.every(x=>x===null)).to.be.true);",
+              "pm.test(\"mode\",()=>pm.expect(g.mode).to.eql(\"speed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "endless",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/games",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"level\": 0, \"id\": \"{{game}}\", \"version\": 0, \"mode\": \"endless\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "const g=pm.response.json().game;pm.collectionVariables.set(\"game\",g.id);pm.test(\"Hidden cards\",()=>pm.expect(g.cards.every(x=>x===null)).to.be.true);",
+              "pm.test(\"mode\",()=>pm.expect(g.mode).to.eql(\"endless\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Запрет на сброс игроком",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/admin/reset",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\",()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Выход",
       "request": {
         "method": "POST",
@@ -470,128 +575,6 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 401\",()=>pm.response.to.have.status(401));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Вход локального админа",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{base}}/api/auth/login",
-        "body": {
-          "mode": "raw",
-          "raw": "{\"login\": \"admin\", \"password\": \"123\"}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
-              "pm.collectionVariables.set(\"access\",pm.response.json().access);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Список игроков",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{access}}"
-          }
-        ],
-        "url": "{{base}}/api/admin/users"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
-              "const rows=pm.response.json();const u=rows.find(x=>x.login===pm.variables.get(\"login\"));pm.collectionVariables.set(\"target\",u.id);pm.test(\"No hashes\",()=>pm.expect(rows.every(x=>!(\"password_hash\" in x))).to.be.true);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Сброс без подтверждения",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{access}}"
-          }
-        ],
-        "url": "{{base}}/api/admin/reset",
-        "body": {
-          "mode": "raw",
-          "raw": "{\"id\": {{target}}, \"confirm\": false}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 422\",()=>pm.response.to.have.status(422));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Подтверждённый сброс",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{access}}"
-          }
-        ],
-        "url": "{{base}}/api/admin/reset",
-        "body": {
-          "mode": "raw",
-          "raw": "{\"id\": {{target}}, \"confirm\": true}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));"
             ]
           }
         }

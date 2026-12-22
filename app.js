@@ -52,11 +52,23 @@ function decode(token, kind) {
 }
 api.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
-  const path=req.path.toLowerCase().replace(/\/$/,"");
-  const allowed=["/progress","/leaderboard","/admin/users"].includes(path)?["GET","HEAD"]:["/auth/login","/auth/register","/auth/refresh","/auth/logout","/games","/flips","/admin/reset"].includes(path)?["POST"]:null;
-  if(allowed&&!allowed.includes(req.method)){
-    res.set("Allow",allowed.join(", "));
-    return fail(res,405,"Метод не поддерживается");
+  const path = req.path.toLowerCase().replace(/\/$/, "");
+  const allowed = ["/progress", "/leaderboard", "/admin/users"].includes(path)
+    ? ["GET", "HEAD"]
+    : [
+          "/auth/login",
+          "/auth/register",
+          "/auth/refresh",
+          "/auth/logout",
+          "/games",
+          "/flips",
+          "/admin/reset",
+        ].includes(path)
+      ? ["POST"]
+      : null;
+  if (allowed && !allowed.includes(req.method)) {
+    res.set("Allow", allowed.join(", "));
+    return fail(res, 405, "Метод не поддерживается");
   }
   if (req.get("sec-fetch-site") === "cross-site")
     return fail(res, 403, "Чужой источник");
@@ -103,7 +115,11 @@ api.post(
     }
     const u = (await db.query("SELECT * FROM users WHERE login=$1", [name]))
       .rows[0];
-    if (!u || u.demo_admin || !(await bcrypt.compare(password, u.password_hash)))
+    if (
+      !u ||
+      u.demo_admin ||
+      !(await bcrypt.compare(password, u.password_hash))
+    )
       return fail(res, 401, "Неверный логин или пароль");
     const id = randomUUID();
     await db.query(
@@ -113,11 +129,17 @@ api.post(
     issue(res, id, u.id);
   },
 );
-const valid = "s.id=$1 AND s.user_id=$2 AND s.active AND s.expires>now() AND NOT u.demo_admin";
+const valid =
+  "s.id=$1 AND s.user_id=$2 AND s.active AND s.expires>now() AND NOT u.demo_admin";
 async function session(p) {
   if (!p) return null;
-  return (await db.query("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE " + valid,
-    [p.jti, p.sub])).rows[0];
+  return (
+    await db.query(
+      "SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE " +
+        valid,
+      [p.jti, p.sub],
+    )
+  ).rows[0];
 }
 api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
   const p = decode(req.cookies.refresh, "refresh");
@@ -127,55 +149,100 @@ api.post(["/auth/refresh", "/auth/logout"], async (req, res) => {
     res.clearCookie("refresh", cookie);
     return res.sendStatus(204);
   }
-  if (
-    !p ||
-    !(await session(p))
-  )
-    return fail(res, 401, "Войдите в аккаунт");
+  if (!p || !(await session(p))) return fail(res, 401, "Войдите в аккаунт");
   issue(res, p.jti, p.sub);
 });
 api.use(async (req, res, next) => {
   const p = decode(req.get("authorization")?.split("Bearer ")[1], "access");
   const active = await session(p);
-  if (!active)
-    return fail(res, 401, "Войдите в аккаунт");
+  if (!active) return fail(res, 401, "Войдите в аккаунт");
   req.uid = p.sub;
   req.role = active.role;
   next();
 });
 function arcadeStats(u) {
   const a = u.arcade || {};
-  const oldItems = u.best.flatMap((score,i)=>score ? Array.from({length:levels[i].pairs},(_,n)=>n) : []);
-  return { speed: a.speed || [0,0,0], endless: a.endless || 0, combo: a.combo || 0,
-    collection: [...new Set([...oldItems,...(a.collection || [])])].sort((a,b)=>a-b), speedWins:a.speedWins || 0, endlessWins:a.endlessWins || 0, extraLosses:a.extraLosses || 0 };
+  const oldItems = u.best.flatMap((score, i) =>
+    score ? Array.from({ length: levels[i].pairs }, (_, n) => n) : [],
+  );
+  return {
+    speed: a.speed || [0, 0, 0],
+    endless: a.endless || 0,
+    combo: a.combo || 0,
+    collection: [...new Set([...oldItems, ...(a.collection || [])])].sort(
+      (a, b) => a - b,
+    ),
+    speedWins: a.speedWins || 0,
+    endlessWins: a.endlessWins || 0,
+    extraLosses: a.extraLosses || 0,
+  };
 }
 function profile(u) {
   const { login, best, wins, losses, game, role } = u;
-  return { login, role, best, wins, losses, levels, arcade:arcadeStats(u), serverNow:Date.now(), game: game && view(game) };
+  return {
+    login,
+    role,
+    best,
+    wins,
+    losses,
+    levels,
+    arcade: arcadeStats(u),
+    serverNow: Date.now(),
+    game: game && view(game),
+  };
 }
 function settle(u) {
-  const g=u.game, a=arcadeStats(u);
-  a.combo=Math.max(a.combo,g.maxCombo||0);
-  a.collection=[...new Set([...a.collection,...g.found.map(i=>g.cards[i])])].sort((a,b)=>a-b);
-  if(g.status==="won"){
-    if(g.mode==="speed"){g.record=g.score>a.speed[g.level];a.speed[g.level]=Math.max(a.speed[g.level],g.score);a.speedWins++;}
-    else if(g.mode==="endless"){g.record=g.wave>a.endless;a.endless=Math.max(a.endless,g.wave);a.endlessWins++;}
-    else {g.record=g.score>u.best[g.level];u.best[g.level]=Math.max(u.best[g.level],g.score);u.wins++;}
-  } else if(g.status==="lost") {if(g.mode && g.mode!=="classic")a.extraLosses++;else u.losses++;}
-  u.arcade=a;
+  const g = u.game,
+    a = arcadeStats(u);
+  a.combo = Math.max(a.combo, g.maxCombo || 0);
+  a.collection = [
+    ...new Set([...a.collection, ...g.found.map((i) => g.cards[i])]),
+  ].sort((a, b) => a - b);
+  if (g.status === "won") {
+    if (g.mode === "speed") {
+      g.record = g.score > a.speed[g.level];
+      a.speed[g.level] = Math.max(a.speed[g.level], g.score);
+      a.speedWins++;
+    } else if (g.mode === "endless") {
+      g.record = g.wave > a.endless;
+      a.endless = Math.max(a.endless, g.wave);
+      a.endlessWins++;
+    } else {
+      g.record = g.score > u.best[g.level];
+      u.best[g.level] = Math.max(u.best[g.level], g.score);
+      u.wins++;
+    }
+  } else if (g.status === "lost") {
+    if (g.mode && g.mode !== "classic") a.extraLosses++;
+    else u.losses++;
+  }
+  u.arcade = a;
 }
-async function save(client,u){
-  await client.query("UPDATE users SET game=$1,best=$2,wins=$3,losses=$4,arcade=$5 WHERE id=$6",
-    [u.game,u.best,u.wins,u.losses,u.arcade,u.id]);
+async function save(client, u) {
+  await client.query(
+    "UPDATE users SET game=$1,best=$2,wins=$3,losses=$4,arcade=$5 WHERE id=$6",
+    [u.game, u.best, u.wins, u.losses, u.arcade, u.id],
+  );
 }
-api.get("/progress", async (req,res)=>{
-  const c=await db.connect();
-  try{
+api.get("/progress", async (req, res) => {
+  const c = await db.connect();
+  try {
     await c.query("BEGIN");
-    const u=(await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE",[req.uid])).rows[0];
-    if(expire(u.game)){settle(u);await save(c,u);}
-    await c.query("COMMIT");res.json(profile(u));
-  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+    const u = (
+      await c.query("SELECT * FROM users WHERE id=$1 FOR UPDATE", [req.uid])
+    ).rows[0];
+    if (expire(u.game)) {
+      settle(u);
+      await save(c, u);
+    }
+    await c.query("COMMIT");
+    res.json(profile(u));
+  } catch (e) {
+    await c.query("ROLLBACK");
+    throw e;
+  } finally {
+    c.release();
+  }
 });
 api.get("/leaderboard", async (req, res) =>
   res.json(
@@ -188,9 +255,11 @@ api.get("/leaderboard", async (req, res) =>
 );
 api.get("/admin/users", async (req, res) => {
   if (req.role !== "admin") return fail(res, 403, "Только для администратора");
-  const rows = (await db.query(
-    "SELECT id,login,role,best,wins,losses,game->>'status' AS status,game->>'level' AS level FROM users ORDER BY id LIMIT 200"
-  )).rows;
+  const rows = (
+    await db.query(
+      "SELECT id,login,role,best,wins,losses,game->>'status' AS status,game->>'level' AS level FROM users ORDER BY id LIMIT 200",
+    )
+  ).rows;
   res.json(rows);
 });
 api.post("/admin/reset", async (req, res) => {
@@ -199,20 +268,33 @@ api.post("/admin/reset", async (req, res) => {
   if (!Number.isSafeInteger(id) || id < 1 || confirm !== true)
     return fail(res, 422, "Требуется подтверждение сброса");
   const r = await db.query(
-    "UPDATE users SET game=NULL,best='{0,0,0}',wins=0,losses=0,arcade='{}' WHERE id=$1 AND role='player' RETURNING id", [id]);
+    "UPDATE users SET game=NULL,best='{0,0,0}',wins=0,losses=0,arcade='{}' WHERE id=$1 AND role='player' RETURNING id",
+    [id],
+  );
   if (!r.rowCount) return fail(res, 404, "Игрок не найден");
   res.json({ id, reset: true });
 });
 api.post(["/games", "/flips"], async (req, res) => {
   const start = /^\/games\/?$/i.test(req.path);
-  const { level, index, id, version, mode = "classic", advance = false } = req.body;
-  const keys = start ? ["level", "id", "version", "mode", "advance"] : ["index", "id", "version"];
+  const {
+    level,
+    index,
+    id,
+    version,
+    mode = "classic",
+    advance = false,
+  } = req.body;
+  const keys = start
+    ? ["level", "id", "version", "mode", "advance"]
+    : ["index", "id", "version"];
   if (
     Object.keys(req.body).some((k) => !keys.includes(k)) ||
     !Number.isInteger(start ? level : index) ||
-    !Number.isInteger(version) || version < 0 ||
+    !Number.isInteger(version) ||
+    version < 0 ||
     !(id === null || typeof id === "string") ||
-    (start && (!levels[level] || !modes.includes(mode) || typeof advance !== "boolean"))
+    (start &&
+      (!levels[level] || !modes.includes(mode) || typeof advance !== "boolean"))
   )
     return fail(res, 422, "Некорректные данные хода");
   const client = await db.connect();
@@ -234,15 +316,22 @@ api.post(["/games", "/flips"], async (req, res) => {
       if (expire(g)) settle(u);
       if (mode === "classic" && level > 0 && !u.best[level - 1])
         return fail(res, 403, "Сначала пройдите предыдущий уровень");
-      if (advance && (mode !== "endless" || g?.mode !== "endless" || g.status !== "won" || level !== g.wave % 3))
+      if (
+        advance &&
+        (mode !== "endless" ||
+          g?.mode !== "endless" ||
+          g.status !== "won" ||
+          level !== g.wave % 3)
+      )
         return fail(res, 422, "Сначала закончи предыдущую волну");
-      if (mode === "endless" && !advance && level !== 0) return fail(res,422,"Начни с первой волны");
-      u.game = create(level,mode,advance?g.wave+1:1);
+      if (mode === "endless" && !advance && level !== 0)
+        return fail(res, 422, "Начни с первой волны");
+      u.game = create(level, mode, advance ? g.wave + 1 : 1);
     } else {
       if (!g || !pick(g, index)) return fail(res, 422, "Карточка недоступна");
       settle(u);
     }
-    await save(client,u);
+    await save(client, u);
     await client.query("COMMIT");
     committed = true;
     res.status(start ? 201 : 200).json(profile(u));
