@@ -131,7 +131,7 @@ main:has(.hero) {
 .art {
   position: absolute;
   inset: 0 0 0 35%;
-  background: url(media/poster.png) center 37% / cover;
+  background: url(media/poster.webp) center 37% / cover;
   mask-image: linear-gradient(90deg, transparent, #000 24%);
   z-index: -1;
 }
@@ -227,7 +227,7 @@ dialog,
 main:has(.pass) {
   background:
     linear-gradient(#08010999, #080109cf),
-    url(media/poster.png) center/cover;
+    url(media/poster.webp) center/cover;
 }
 dialog {
   width: min(500px, 92vw);
@@ -538,7 +538,7 @@ footer { color:#b6aab7; background:#17151a; }
 .ticket:hover:not(:disabled) { transform:translateY(-5px); }
 .ticket:disabled { filter:saturate(.25); opacity:.72; }
 .ticket h3 { font-size:clamp(23px,3vw,38px); margin:12px 0 6px; }
-.ticket-art { height:130px; background:url(media/poster.png) center 67%/cover; border:2px solid #17141b; margin:12px 0 0; }
+.ticket-art { height:130px; background:url(media/poster.webp) center 67%/cover; border:2px solid #17141b; margin:12px 0 0; }
 .ticket-art.t1 { background-position:85% 20%; background-size:160%; }
 .ticket-art.t2 { background-position:50% 100%; }
 .ticket-meta { font-size:13px; }
@@ -608,3 +608,7 @@ dialog { color-scheme:light; }
 .pick-art { width:46%; aspect-ratio:1; display:grid; place-items:center; background:#1b1520; color:#f0e8d9; clip-path:polygon(5% 10%,95% 10%,97% 33%,52% 96%,3% 33%); font-size:clamp(14px,3vw,32px); }
 .ring-art { width:42%; aspect-ratio:1; border:clamp(4px,.75vw,9px) solid #251e29; border-radius:50%; position:relative; box-shadow:2px 2px #a76a9d; }
 .ring-art:before { content:""; position:absolute; width:45%; aspect-ratio:1; top:-20%; left:27%; transform:rotate(45deg); background:#f6e8f4; border:2px solid #251e29; }
+.go { font-family: Os, Arial, sans-serif; }
+.card.seen { width:100%; }
+.card.seen img { object-fit:contain; }
+.brand { font-family:Anton,Arial,sans-serif; }
