@@ -89,7 +89,7 @@ function draw(next = page) {
   const g = user.game,
     L = user.levels;
   if (page === "levels")
-    main.innerHTML = `<section class="level-page"><h2>Выбери режим</h2><div class="mode-tabs">${Object.entries(modeNames).map(([m,n])=>btn("mode"+m,n,m===mode?"selected":"")).join("")}</div><p class="subline">${{classic:"Три этапа концерта. Победа открывает следующий.",speed:"Найди пары до истечения времени. Таймер не останавливается.",endless:"Волны становятся сложнее. Продолжай после каждой победы."}[mode]}</p>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}<div class="tickets">${L.filter((l,i)=>mode!=="endless"||i===0).map((l, i) => `<button class="ticket" data-a="start${i}" ${mode==="classic"&&i&&!user.best[i-1]?"disabled":""}><label>№ 0${i+1} / 707</label><div class="ticket-art t${i}"></div><h3>${mode==="endless"?"Wave 01":l.name}</h3><span class="ticket-meta">${l.pairs} пар / ${mode==="speed"?[65,90,120][i]+" сек":l.limit+" ходов"}</span><hr>${mode==="classic"&&i&&!user.best[i-1]?"Закрыто":mode==="classic"&&user.best[i]?"★ Рекорд "+user.best[i]:mode==="speed"&&user.arcade.speed[i]?"★ Рекорд "+user.arcade.speed[i]:mode==="endless"?"Лучшая волна: "+user.arcade.endless:"Играть >"}<div class="barcode"></div></button>`).join("")}</div></section>`;
+    main.innerHTML = `<section class="level-page"><h2>Выбери режим</h2><div class="mode-tabs">${Object.entries(modeNames).map(([m,n])=>btn("mode"+m,n,m===mode?"selected":"")).join("")}</div><p class="subline">${{classic:"Три этапа концерта. Победа открывает следующий.",speed:"Найди пары до истечения времени. Таймер не останавливается.",endless:"Волны становятся сложнее. Продолжай после каждой победы."}[mode]}</p>${g?.status === "playing" ? btn("play", "Продолжить • " + L[g.level].name + " →", "go") : ""}${mode==="endless"&&g?.mode==="endless"&&g.status==="won"?btn("advance","Продолжить • Волна "+(g.wave+1),"go"):""}<div class="tickets">${L.filter((l,i)=>mode!=="endless"||i===0).map((l, i) => `<button class="ticket" data-a="start${i}" ${mode==="classic"&&i&&!user.best[i-1]?"disabled":""}><label>№ 0${i+1} / 707</label><div class="ticket-art t${i}"></div><h3>${mode==="endless"?"Wave 01":l.name}</h3><span class="ticket-meta">${l.pairs} пар / ${mode==="speed"?[65,90,120][i]+" сек":l.limit+" ходов"}</span><hr>${mode==="classic"&&i&&!user.best[i-1]?"Закрыто":mode==="classic"&&user.best[i]?"★ Рекорд "+user.best[i]:mode==="speed"&&user.arcade.speed[i]?"★ Рекорд "+user.arcade.speed[i]:mode==="endless"?"Лучшая волна: "+user.arcade.endless:"Играть >"}<div class="barcode"></div></button>`).join("")}</div></section>`;
   if (page === "play") {
     if (!g) return draw("levels");
     if (g.status !== "playing") return draw("result");
@@ -146,7 +146,7 @@ function tick(){
   const seconds=Math.max(0,Math.ceil((g.deadline-Date.now()-clockOffset)/1000));
   $("#clock").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
   if(seconds<=10)$("#clock").classList.add("warning");
-  if(!seconds&&!sending&&!busy&&!timedOut){timedOut=true;run(async()=>{await sync();if(user.game.status!=="playing")finish();else timedOut=false;});}
+  if(!seconds&&!sending&&!busy&&!timedOut&&navigator.onLine){timedOut=true;run(async()=>{try{await sync();if(!user.game||user.game.id!==g.id)draw("play");else if(user.game.status!=="playing")finish();}finally{timedOut=false;}});}
 }
 function acceptFlip(i){
   const g=user?.game;
