@@ -1,0 +1,105 @@
+(node:28) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+Backstage Memory QA
+
+→ Регистрация
+  POST http://127.0.0.1:3000/api/auth/register [201 Created, 928B, 249ms]
+  ✓  HTTP 201
+
+→ Дубликат
+  POST http://127.0.0.1:3000/api/auth/register [409 Conflict, 930B, 142ms]
+  ✓  HTTP 409
+
+→ Вход
+  POST http://127.0.0.1:3000/api/auth/login [200 OK, 1.48kB, 176ms]
+  ✓  HTTP 200
+
+→ Обновление
+  POST http://127.0.0.1:3000/api/auth/refresh [200 OK, 1.4kB, 15ms]
+  ✓  HTTP 200
+
+→ Профиль
+  GET http://127.0.0.1:3000/api/progress [200 OK, 1.04kB, 25ms]
+  ✓  HTTP 200
+  ✓  Profile schema
+
+→ Рейтинг
+  GET http://127.0.0.1:3000/api/leaderboard [200 OK, 810B, 15ms]
+  ✓  HTTP 200
+  ✓  Array
+
+→ Недоступный уровень
+  POST http://127.0.0.1:3000/api/games [403 Forbidden, 896B, 10ms]
+  ✓  HTTP 403
+
+→ Создать партию
+  POST http://127.0.0.1:3000/api/games [201 Created, 1.25kB, 17ms]
+  ✓  HTTP 201
+  ✓  Hidden cards
+
+→ Подмена очков
+  POST http://127.0.0.1:3000/api/flips [422 Unprocessable Entity, 886B, 13ms]
+  ✓  HTTP 422
+
+→ Открыть карту
+  POST http://127.0.0.1:3000/api/flips [200 OK, 1.25kB, 26ms]
+  ✓  HTTP 200
+
+→ Устаревшая версия
+  POST http://127.0.0.1:3000/api/flips [409 Conflict, 892B, 26ms]
+  ✓  HTTP 409
+
+→ Нет прав админа
+  GET http://127.0.0.1:3000/api/admin/users [403 Forbidden, 877B, 6ms]
+  ✓  HTTP 403
+
+→ Выход
+  POST http://127.0.0.1:3000/api/auth/logout [204 No Content, 854B, 6ms]
+  ✓  HTTP 204
+
+→ Отозванный access
+  GET http://127.0.0.1:3000/api/progress [401 Unauthorized, 864B, 9ms]
+  ✓  HTTP 401
+
+→ Отозванный refresh
+  POST http://127.0.0.1:3000/api/auth/refresh [401 Unauthorized, 864B, 6ms]
+  ✓  HTTP 401
+
+→ Вход локального админа
+  POST http://127.0.0.1:3000/api/auth/login [200 OK, 1.47kB, 611ms]
+  ✓  HTTP 200
+
+→ Список игроков
+  GET http://127.0.0.1:3000/api/admin/users [200 OK, 1.62kB, 8ms]
+  ✓  HTTP 200
+  ✓  No hashes
+
+→ Сброс без подтверждения
+  POST http://127.0.0.1:3000/api/admin/reset [422 Unprocessable Entity, 898B, 9ms]
+  ✓  HTTP 422
+
+→ Подтверждённый сброс
+  POST http://127.0.0.1:3000/api/admin/reset [200 OK, 833B, 20ms]
+  ✓  HTTP 200
+
+┌─────────────────────────┬───────────────────┬───────────────────┐
+│                         │          executed │            failed │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              iterations │                 1 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│                requests │                19 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│            test-scripts │                19 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│      prerequest-scripts │                 0 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              assertions │                23 │                 0 │
+├─────────────────────────┴───────────────────┴───────────────────┤
+│ total run duration: 2s                                          │
+├─────────────────────────────────────────────────────────────────┤
+│ total data received: 3.15kB (approx)                            │
+├─────────────────────────────────────────────────────────────────┤
+│ average response time: 73ms [min: 6ms, max: 611ms, s.d.: 143ms] │
+└─────────────────────────────────────────────────────────────────┘

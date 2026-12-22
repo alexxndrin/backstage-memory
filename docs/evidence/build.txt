@@ -4,6 +4,6 @@ npm warn Unknown env config "http-proxy". This will stop working in the next maj
 > esbuild public/main.js --bundle --minify --outfile=dist/main.js
 
 
-  dist/main.js  14.5kb
+  dist/main.js  14.7kb
 
-⚡ Done in 10ms
+⚡ Done in 12ms

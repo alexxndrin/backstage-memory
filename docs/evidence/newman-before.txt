@@ -1,0 +1,122 @@
+(node:29) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+Backstage Memory QA
+
+→ Регистрация
+  POST http://127.0.0.1:3000/api/auth/register [201 Created, 928B, 197ms]
+  ✓  HTTP 201
+
+→ Дубликат
+  POST http://127.0.0.1:3000/api/auth/register [409 Conflict, 930B, 120ms]
+  ✓  HTTP 409
+
+→ Вход
+  POST http://127.0.0.1:3000/api/auth/login [200 OK, 1.48kB, 130ms]
+  ✓  HTTP 200
+
+→ Обновление
+  POST http://127.0.0.1:3000/api/auth/refresh [200 OK, 1.4kB, 19ms]
+  ✓  HTTP 200
+
+→ Профиль
+  GET http://127.0.0.1:3000/api/progress [200 OK, 1.04kB, 17ms]
+  ✓  HTTP 200
+  ✓  Profile schema
+
+→ Рейтинг
+  GET http://127.0.0.1:3000/api/leaderboard [200 OK, 810B, 12ms]
+  ✓  HTTP 200
+  ✓  Array
+
+→ Недоступный уровень
+  POST http://127.0.0.1:3000/api/games [403 Forbidden, 896B, 17ms]
+  ✓  HTTP 403
+
+→ Создать партию
+  POST http://127.0.0.1:3000/api/games [201 Created, 1.25kB, 18ms]
+  ✓  HTTP 201
+  ✓  Hidden cards
+
+→ Подмена очков
+  POST http://127.0.0.1:3000/api/flips [422 Unprocessable Entity, 886B, 10ms]
+  ✓  HTTP 422
+
+→ Открыть карту
+  POST http://127.0.0.1:3000/api/flips [200 OK, 1.25kB, 13ms]
+  ✓  HTTP 200
+
+→ Устаревшая версия
+  POST http://127.0.0.1:3000/api/flips [409 Conflict, 892B, 8ms]
+  ✓  HTTP 409
+
+→ Нет прав админа
+  GET http://127.0.0.1:3000/api/admin/users [403 Forbidden, 877B, 11ms]
+  ✓  HTTP 403
+
+→ Выход
+  POST http://127.0.0.1:3000/api/auth/logout [204 No Content, 854B, 7ms]
+  ✓  HTTP 204
+
+→ Отозванный access
+  GET http://127.0.0.1:3000/api/progress [401 Unauthorized, 864B, 8ms]
+  ✓  HTTP 401
+
+→ Отозванный refresh
+  POST http://127.0.0.1:3000/api/auth/refresh [401 Unauthorized, 864B, 4ms]
+  ✓  HTTP 401
+
+→ Вход локального админа
+  POST http://127.0.0.1:3000/api/auth/login [200 OK, 1.47kB, 413ms]
+  ✓  HTTP 200
+
+→ Список игроков
+  GET http://127.0.0.1:3000/api/admin/users [200 OK, 1.5kB, 10ms]
+  ✓  HTTP 200
+  1⠄ TypeError in test-script
+
+→ Сброс без подтверждения
+  POST http://127.0.0.1:3000/api/admin/reset [400 Bad Request, 837B, 6ms]
+  2. HTTP 422
+
+→ Подтверждённый сброс
+  POST http://127.0.0.1:3000/api/admin/reset [400 Bad Request, 837B, 7ms]
+  3. HTTP 200
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                19 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                19 │                1 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                22 │                2 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1592ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 3.02kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 54ms [min: 4ms, max: 413ms, s.d.: 99ms] │
+└────────────────────────────────────────────────────────────────┘
+
+[31m  # [39m[31m failure        [39m[31m detail                                                [39m
+[90m    [39m[90m                [39m[90m                                                       [39m
+ 1.  TypeError                                                             
+                     Cannot read properties of undefined (reading 'id')    
+                     at test-script                                        
+                     inside "Список игроков"                               
+[90m    [39m[90m                [39m[90m                                                       [39m
+ 2.  AssertionError  HTTP 422                                              
+                     expected response to have status code 422 but got 400 
+                     at assertion:0 in test-script                         
+                     inside "Сброс без подтверждения"                      
+[90m    [39m[90m                [39m[90m                                                       [39m
+ 3.  AssertionError  HTTP 200                                              
+                     expected response to have status code 200 but got 400 
+                     at assertion:0 in test-script                         
+                     inside "Подтверждённый сброс"                         
