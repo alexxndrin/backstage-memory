@@ -22,7 +22,7 @@ try {
   music = Number(localStorage.getItem("bm-music") ?? 0.35);
   effects = Number(localStorage.getItem("bm-fx") ?? 0.55);
 } catch {
-  /* storage unavailable */
+  /* Используются настройки по умолчанию */
 }
 music = Math.min(1, Math.max(0, Number.isFinite(music) ? music : 0.35));
 effects = Math.min(1, Math.max(0, Number.isFinite(effects) ? effects : 0.55));
@@ -149,7 +149,7 @@ export function initPlayer() {
       try {
         localStorage.setItem(key, String(v));
       } catch {
-        /* optional */
+        /* Настройки доступны до закрытия страницы */
       }
     };
   $("#sound-settings").onclick = () => {
@@ -195,6 +195,6 @@ export function sound(event) {
       o.stop(t + d + 0.02);
     });
   } catch {
-    /* audio never blocks input */
+    /* Ошибка воспроизведения не прерывает игру */
   }
 }

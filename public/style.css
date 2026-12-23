@@ -489,7 +489,6 @@ hr {
   }
 }
 
-/* Art direction: a folded live-house zine, photocopied in spot colours. */
 :root {
   color-scheme: dark;
 }
@@ -1085,7 +1084,6 @@ dialog {
   font-family: Anton, Arial, sans-serif;
 }
 
-/* V3 live radio console — stable controls above independently updated board */
 #player {
   position: relative;
   display: grid;
@@ -1587,7 +1585,7 @@ main[data-page] {
     transform: translateX(0);
   }
 }
-/* Each newly rendered screen enters independently; no motion affects card hitboxes. */
+
 main > .hero,
 main > .stage,
 main > .level-page,

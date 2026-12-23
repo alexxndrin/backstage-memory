@@ -319,7 +319,7 @@ async function drain() {
         await sync();
         draw("play");
       } catch {
-        /* retry on next input */
+        /* Повторная синхронизация при следующем действии */
       }
     note(
       e.status ? e.message : "Связь потеряна. Повтори ход или обнови страницу.",
@@ -436,7 +436,7 @@ async function run(fn) {
         await sync();
         draw("play");
       } catch {
-        /* manual refresh */
+        /* Состояние можно обновить вручную */
       }
     }
     note(
