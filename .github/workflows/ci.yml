@@ -30,3 +30,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Ссылка на приложение
+        if: github.event_name == 'push'
+        run: |
+          echo "## Backstage Memory" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Открыть игру](https://backstage-memory.onrender.com/)" >> "$GITHUB_STEP_SUMMARY"
