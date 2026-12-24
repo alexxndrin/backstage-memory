@@ -21,8 +21,8 @@ jobs:
       DATABASE_URL: postgres://postgres:testing@localhost:5432/backstage
       JWT_SECRET: temporary-secret-only-for-isolated-ci-tests
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
